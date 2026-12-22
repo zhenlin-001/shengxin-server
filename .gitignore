@@ -1,0 +1,11 @@
+node_modules/
+dist/
+desktop/app/
+__pycache__/
+*.apk
+*.exe
+web/app.json
+android/**/build/
+.gradle/
+*signing*
+*.jks

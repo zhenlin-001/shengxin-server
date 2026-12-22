@@ -1,0 +1,50 @@
+{
+  "name": "shengxin-desktop",
+  "productName": "省心",
+  "version": "2.0.3",
+  "description": "省心：清单和日程",
+  "author": "shuaxinzhixing",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "build": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "koffi": "^2.9.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.shuaxinzhixing.shengxin",
+    "files": [
+      "main.js",
+      "preload.js",
+      "pin.js",
+      "app/**",
+      "icon.png",
+      "node_modules/koffi/**",
+      "!node_modules/koffi/{src,vendor,doc}/**"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "省心",
+      "artifactName": "shengxin-setup.exe",
+      "deleteAppDataOnUninstall": false,
+      "language": "2052"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{ const o = desk.card() || {}; document.getElementById('s').textContent = o.sub; document.getElementById('t').textContent = o.title; document.addEventListener('click', e => e.target.dataset.v && desk.answer(e.target.dataset.v)); }

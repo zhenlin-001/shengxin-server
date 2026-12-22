@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+// 打包时把网页文件放进安装包，并写入服务器地址：-PsxBase=https://...
+def base = (project.findProperty('sxBase') ?: '').toString().replaceAll('/+$', '')
+if (base && !(base ==~ /https:\/\/[A-Za-z0-9.:-]+/)) throw new GradleException('sxBase 要写成 https://域名')
+def spare = (project.findProperty('sxSpare') ?: '').toString().replaceAll('/+$', '')
+if (spare && !(spare ==~ /https:\/\/[A-Za-z0-9.:-]+/)) throw new GradleException('sxSpare 要写成 https://域名')
+def code = (project.findProperty('sxCode') ?: '1') as Integer
+def webOut = layout.buildDirectory.dir('webassets')
+def copyWeb = tasks.register('copyWeb', Copy) {
+    inputs.property('base', base); inputs.property('spare', spare); inputs.property('code', code)
+    from(rootProject.file('../web')) { into 'web'; exclude 'config.js', 'manifest.webmanifest', 'app.json', '*.apk', '*.exe' }
+    into webOut
+    doLast { def f = webOut.get().file('web/config.js').asFile; f.parentFile.mkdirs(); f.setText("window.SX_BASE = '${base}'; window.SX_SPARE = '${spare}'; window.SX_CODE = ${code};\n", 'UTF-8') }
+}
+
+android {
+    namespace 'com.shuaxinzhixing.shengxin'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.shuaxinzhixing.shengxin'
+        minSdk 26
+        targetSdk 34
+        versionCode code
+        versionName "2.0.${code}"
+    }
+    signingConfigs {
+        release {
+            if (System.getenv('SX_KEYSTORE')) {
+                storeFile file(System.getenv('SX_KEYSTORE'))
+                storePassword System.getenv('SX_KEY_PASS')
+                keyAlias 'shengxin'
+                keyPassword System.getenv('SX_KEY_PASS')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; if (System.getenv('SX_KEYSTORE')) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir webOut
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+tasks.named('preBuild') { dependsOn copyWeb }
