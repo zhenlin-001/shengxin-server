@@ -9,7 +9,7 @@
 - `deploy/update.sh` 在服务器上升级，先备份，出错自动退回
 - `tests/` 测试：`test_cal.js`、`test_api.py`、`test_ui.py`、`test_upgrade.py`、`test_desktop.py`、`phone.sh`
 
-发新版：改完推到 `main`，打标签 `v2.0.数字` 并推上去，GitHub 会打好安卓包和电脑版，然后在服务器上运行 `sudo bash deploy/update.sh`。
+发新版：改完推到 `main`，在 Actions 里运行“打包发布”，GitHub 会打好安卓包和电脑版并建好发布页，然后在服务器上运行 `sudo bash deploy/update.sh`。
 
 每年 11 月国务院公布放假安排后，在 `web/cal.js` 和 `web/holidays.json` 里加上新一年。
 
