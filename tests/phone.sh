@@ -1,7 +1,7 @@
 #!/bin/bash
 # 在模拟手机上装安装包：能打开；存一条一分钟后的提醒，到点真的弹通知；通知上点“10 分钟后再叫”能重新排上
 set -ex
-P=com.shuaxinzhixing.shengxin; mkdir -p phone; adb root; sleep 3; adb wait-for-device
+P=com.shuaxinzhixing.shengxin; mkdir -p phone; for k in 1 2 3 4 5; do adb root && break; sleep 5; adb wait-for-device; done; sleep 4; adb wait-for-device
 adb install android/app/build/outputs/apk/release/app-release.apk
 adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 12; adb exec-out screencap -p > phone/open.png; adb shell dumpsys activity activities | grep -m1 "ResumedActivity.*$P"
 adb logcat -d > phone/log1.txt; ! grep -E "FATAL EXCEPTION" phone/log1.txt; grep -i "chromium.*Uncaught" phone/log1.txt && exit 1 || true
