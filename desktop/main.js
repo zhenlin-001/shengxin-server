@@ -1,6 +1,6 @@
 // 省心电脑版：主窗口、桌面小部件、到点弹窗、托盘。界面文件都在安装包里，没网也能打开。
 const { app, BrowserWindow, Tray, Menu, ipcMain, protocol, net, screen, shell, session, nativeImage } = require('electron'), path = require('path'), fs = require('fs'), crypto = require('crypto'), { spawn } = require('child_process'), { pathToFileURL } = require('url'), pin = require('./pin');
-if (process.env.SX_USERDATA) app.setPath('userData', process.env.SX_USERDATA);
+app.setPath('userData', process.env.SX_USERDATA || path.join(app.getPath('appData'), 'shengxin-v2'));   // 不能和旧版（蓝色图标）共用文件夹，否则旧版开着时新版打不开
 if (!app.requestSingleInstanceLock()) app.exit(0);
 app.setAppUserModelId('com.shuaxinzhixing.shengxin');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
