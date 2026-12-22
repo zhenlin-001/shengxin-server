@@ -75,11 +75,11 @@
   N.put = (...list) => { for (const t of list) { t.cu = Math.max(Date.now(), (t.cu || 0) + 1); N.tasks.set(t.id, t); N.dirty.add(t.id); } save(); N.on('data'); soon(500); };
   N.list = () => [...N.tasks.values()].filter(t => !t.deleted);
   let timer, running; const soon = ms => { clearTimeout(timer); timer = setTimeout(() => N.sync().catch(() => { }), ms); };
-  N.sync = () => running || (running = (async () => {
-    if (!N.me) return; N.busy = true; N.on('state');
+  N.sync = () => !N.me ? Promise.resolve() : running || (running = (async () => {      // 没登录不能占住 running，否则登录后再也不同步
+    N.busy = true; N.on('state');
     try {
       const uid = N.me.id, sent = [...N.dirty].map(i => N.tasks.get(i)).filter(Boolean), stamp = new Map(sent.map(t => [t.id, t.cu]));
-      const j = await N.call('POST', '/api/sx/sync', { since: N.since, push: sent }, { timeout: 60000 }); if (!N.me || N.me.id !== uid) return;
+      const j = await N.call('POST', '/api/sx/sync', { since: N.since, push: sent }, { timeout: 60000 }); if (!N.me || N.me.id !== uid) return soon(100);
       for (const [i, cu] of stamp) if ((N.tasks.get(i) || {}).cu === cu) N.dirty.delete(i);
       for (const t of j.tasks) { const o = N.tasks.get(t.id); if (o && N.dirty.has(t.id) && o.cu > t.cu) continue; t.deleted ? N.tasks.delete(t.id) : N.tasks.set(t.id, t); }
       for (const [i, t] of N.tasks) if (t.deleted && !N.dirty.has(i)) N.tasks.delete(i);
