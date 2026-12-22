@@ -207,7 +207,7 @@ const ACT = {
   fold: v => { S.shut[v] = !S.shut[v]; draw(); }, roll: () => { const t = N.today(), l = U.groups().over, old = l.map(i => U.copy(i.t)); l.forEach(i => U.change({ ...i, t: N.tasks.get(i.id) }, { date: t, endDate: i.to > i.date ? C.add(t, C.diff(i.date, i.to)) : '' }, false)); toast(`${l.length} 条挪到今天`, '撤销', () => old.forEach(U.back)); },
   mic: () => rec(), recend: () => recEnd(), again: () => say(S.again), type: () => typeBox(), close, veil: (v, e) => { if (e.target.dataset.a === 'veil' && sheet !== 'wait') { if (sheet === 'edit' && JSON.stringify({ ...D, i: 0 }) !== D.was) return toast('改动还没保存'); close(); } },
   one: () => S.ask.one(), all: () => S.ask.all(), edel: () => del(D.i),
-  eq: v => { D.date = v; D.endDate = ''; if (D.repeat && D.repeat.freq === 'weekly' && v) D.repeat.byweekday = [C.wd(v)]; pop(true); }, eall: () => { D.allDay = !D.allDay; D.remind = D.allDay ? D.remind.length ? [0] : [] : D.remind.length ? [+P().defRemind >= 0 ? +P().defRemind : 0] : []; if (!D.allDay && !D.start) { D.start = '09:00'; D.end = '10:00'; } pop(true); },
+  eq: v => { D.date = v; D.endDate = ''; if (D.repeat && D.repeat.freq === 'weekly' && v && !(D.i && D.i.t.repeat)) D.repeat.byweekday = [C.wd(v)]; pop(true); }, eall: () => { D.allDay = !D.allDay; D.remind = D.allDay ? D.remind.length ? [0] : [] : D.remind.length ? [+P().defRemind >= 0 ? +P().defRemind : 0] : []; if (!D.allDay && !D.start) { D.start = '09:00'; D.end = '10:00'; } pop(true); },
   erem: v => { v = +v; D.remind = D.remind.includes(v) ? D.remind.filter(x => x !== v) : [...D.remind, v]; pop(true); }, ewd: v => { const b = D.repeat.byweekday; v = +v; D.repeat.byweekday = b.includes(v) ? b.filter(x => x !== v) : [...b, v].sort(); pop(true); },
   pick: (v, e, el) => { const x = S.res.l[+el.dataset.n]; if (v && v !== x.t.date) { const n = x.t.endDate ? C.diff(x.t.date, x.t.endDate) : 0; x.t.date = v; if (n) x.t.endDate = C.add(v, n); } x.on = true; N.put(x.t); pop(true); }, resdel: (v, e, el) => { const x = S.res.l[+el.dataset.n]; if (x.on) N.put({ ...N.tasks.get(x.t.id), deleted: true }); x.gone = true; x.on = false; S.res.l.every(y => y.gone) ? close() : pop(true); },
   resedit: (v, e, el) => { const x = S.res.l[+el.dataset.n]; if (x.on) edit(C.inst(N.tasks.get(x.t.id) || x.t, x.t.date)); else edit(null, { ...x.t, start: x.t.start || '09:00', end: x.t.end || '10:00' }); },
@@ -221,7 +221,7 @@ const ACT = {
   perm: v => { sxa.ask(v); if (v === 'test') toast('锁上屏幕等 10 秒'); }, dwidget: () => { desk.widget(!desk.conf().widget); setTimeout(draw, 200); }, dauto: () => { desk.auto(!desk.conf().auto); setTimeout(draw, 200); }, dtest: () => desk.remind({ k: '', title: '跟顺德农商行开会', sub: '下午 3:00', r: null }),
 };
 let muted = 0;
-document.addEventListener('click', e => { if (Date.now() < muted) return e.preventDefault(); const el = e.target.closest('[data-a]'); if (!el) return; const f = ACT[el.dataset.a]; if (f && !(el.dataset.a === 'veil' && e.target !== el)) { f(el.dataset.v, e, el); } });
+document.addEventListener('click', e => { if (performance.now() < muted) return e.preventDefault(); const el = e.target.closest('[data-a]'); if (!el) return; const f = ACT[el.dataset.a]; if (f && !(el.dataset.a === 'veil' && e.target !== el)) { f(el.dataset.v, e, el); } });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, v = i => $(i).value.trim(), lock = p => { const b = f.querySelector('.btn:not([type])') || f; b.disabled = true; return p.finally(() => b.disabled = false); };
   if (f.id === 'gf') { const a = v('ga'), p = $('gp').value; if (!a || !p) return $('ge').textContent = '账号和密码都要填'; lock(gate === 'reg' ? N.register(v('gc'), v('gn'), a, p) : N.login(a, p)).catch(x => $('ge') && ($('ge').textContent = x.message)); }
@@ -236,7 +236,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'fC' && t.files[0]) { try { S.imp = ticktick(await t.files[0].text()); } catch (x) { toast(x.message); } return draw(); }
   if (sheet !== 'edit') return;
   if (t.id === 'eT' || t.id === 'eM') { D[t.id === 'eT' ? 'title' : 'notes'] = v; return; }
-  if (t.id === 'eD') { const n = D.endDate ? C.diff(D.date, D.endDate) : 0; D.date = v; D.endDate = n && v ? C.add(v, n) : ''; if (D.repeat && D.repeat.freq === 'weekly' && v) D.repeat.byweekday = [C.wd(v)]; } else if (t.id === 'eE') D.endDate = v > D.date ? v : ''; else if (t.id === 'eS') { const n = Math.max(15, C.min(D.end || '10:00') - C.min(D.start || '09:00')); D.start = v || D.start; D.end = C.hm(C.min(D.start) + n); } else if (t.id === 'eN') D.end = v || D.end;
+  if (t.id === 'eD') { const n = D.endDate ? C.diff(D.date, D.endDate) : 0; D.date = v; D.endDate = n && v ? C.add(v, n) : ''; if (D.repeat && D.repeat.freq === 'weekly' && v && !(D.i && D.i.t.repeat)) D.repeat.byweekday = [C.wd(v)]; } else if (t.id === 'eE') D.endDate = v > D.date ? v : ''; else if (t.id === 'eS') { const n = Math.max(15, C.min(D.end || '10:00') - C.min(D.start || '09:00')); D.start = v || D.start; D.end = C.hm(C.min(D.start) + n); } else if (t.id === 'eN') D.end = v || D.end;
   else if (t.id === 'eR') D.repeat = v ? { freq: v, interval: 1, byweekday: v === 'weekly' ? [C.wd(D.date)] : [], end: { type: 'never' } } : null; else if (t.id === 'eI') D.repeat.interval = Math.max(1, Math.min(99, +v || 1)); else if (t.id === 'eU') D.repeat.end = v ? { type: 'until', until: v } : { type: 'never' }; pop(true);
 });
 document.addEventListener('input', e => { if (e.target.id === 'eM') D.notes = e.target.value; });
@@ -270,12 +270,12 @@ document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, {
 const end = e => {
   if (press) clearTimeout(press.wait); const p = press, d = drag; press = null;
   if (d) {
-    drag = null; muted = Date.now() + 350; d.g.remove(); const i = d.i, to = e.type === 'pointercancel' ? null : d.to; draw();
+    drag = null; muted = performance.now() + 350; d.g.remove(); const i = d.i, to = e.type === 'pointercancel' ? null : d.to; draw();
     if (!to || to.date === i.date && (to.min == null || C.hm(to.min) === i.start && !i.allDay)) return;
     const len = Math.max(15, C.min(i.end) - C.min(i.start)), q = { date: to.date, endDate: i.to > i.date ? C.add(to.date, C.diff(i.date, i.to)) : '', ...(to.min != null ? { allDay: false, start: C.hm(to.min), end: C.hm(to.min + (i.allDay ? 60 : len)) } : {}) }, old = U.copy(i.t), run = all => { close(); U.change(i, q, all); toast(`挪到${U.day(q.date)}${q.start ? ' ' + U.time(q.start) : ''}`, '撤销', () => U.back(old)); };
     return i.t.repeat ? scope('这是重复的日程，挪哪些？', () => run(false), () => run(true)) : run(true);
   }
-  if (p && p.touch && p.body && e.type === 'pointerup' && !sheet) { const x = e.clientX - p.x; if (Math.abs(x) > 55 && Math.abs(x) > 1.6 * Math.abs(e.clientY - p.y) && Date.now() - p.t < 700) { muted = Date.now() + 350; move(x < 0 ? 1 : -1); } }
+  if (p && p.touch && p.body && e.type === 'pointerup' && !sheet) { const x = e.clientX - p.x; if (Math.abs(x) > 55 && Math.abs(x) > 1.6 * Math.abs(e.clientY - p.y) && Date.now() - p.t < 700) { muted = performance.now() + 350; move(x < 0 ? 1 : -1); } }
 };
 document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end); document.addEventListener('contextmenu', e => { if (e.target.closest('[data-drag],#mic')) e.preventDefault(); });
 let ry = 0; $('body').addEventListener('wheel', e => { if (S.tab === 'me' || P().cal !== 'month' || sheet) return; ry += e.deltaY; if (Math.abs(ry) > 90) { move(ry > 0 ? 1 : -1); ry = 0; } }, { passive: true });
@@ -283,7 +283,7 @@ let ry = 0; $('body').addEventListener('wheel', e => { if (S.tab === 'me' || P()
 // ---------- 开始 ----------
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (N.me && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) draw(); }, 120); });
 let day0 = N.today(); setInterval(() => { if (N.today() !== day0) { if (S.cur === day0) S.cur = N.today(); day0 = N.today(); draw(); } else if (N.me && !sheet && P().cal === 'day' && S.tab === 'cal' && $('ar')) { const l = $('ar').querySelector('.nowl'); if (l) l.style.top = C.min(N.now()) / 60 * HH + 'px'; } }, 30000);
-let dt; N.on = k => { if (k === 'auth') { S.tab = 'cal'; close(); S.info = null; } clearTimeout(dt); const f = () => { if (k === 'state' && N.me && !wide) return; const a = document.activeElement, id = a && a.id; if (S.tab === 'me' && a && a.closest('.api') && k !== 'auth') return; draw(); if (sheet === 'day') pop(true); if (id === 'q' && $('q')) $('q').focus(); }; k === 'auth' ? f() : dt = setTimeout(f, 30); };
+let dt; N.on = k => { if (k === 'auth') { gate = 'login'; S.tab = 'cal'; close(); S.info = null; } clearTimeout(dt); const f = () => { if (k === 'state' && N.me && !wide) return; const a = document.activeElement, id = a && a.id; if (S.tab === 'me' && a && a.closest('.api') && k !== 'auth') return; draw(); if (sheet === 'day') pop(true); if (id === 'q' && $('q')) $('q').focus(); }; k === 'auth' ? f() : dt = setTimeout(f, 30); };
 // 通知上点过“做完了”的，本机也勾上
 const took = () => { if (!sxa || !N.me) return; try { for (const d of JSON.parse(sxa.takeDone())) act(d.id, d.orig, 'done'); } catch { } };
 window.sxApp = {
