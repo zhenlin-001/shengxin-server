@@ -15,7 +15,8 @@ U=$(adb shell stat -c %U /data/data/$P | tr -d '\r'); adb shell mkdir -p /data/d
 adb shell cmd media_session volume --stream 2 --set 5 || true; adb shell cmd media_session volume --stream 5 --set 5 || true; adb shell am broadcast --include-stopped-packages -n $P/.Bell -a pull; sleep 3
 adb shell dumpsys alarm > phone/alarm.txt; grep -A6 "$P" phone/alarm.txt | head -40; grep -q "tag=\*walarm\*:ring" phone/alarm.txt
 sleep 100; adb shell dumpsys notification --noredact > phone/note.txt; grep -q "TEST-MEETING" phone/note.txt
-adb logcat -d -s sx-tone | tee phone/tone1.txt; grep -q "remind sound=true buzz=true" phone/tone1.txt; ! grep -qE "W sx-tone" phone/tone1.txt; adb shell dumpsys audio | grep -A40 -i "players:" | head -60 > phone/audio.txt; adb shell dumpsys vibrator* > phone/vib.txt || true; grep -m3 "$P" phone/vib.txt || true
+adb logcat -d -s sx-tone | tee phone/tone1.txt; grep -q "remind sound=true buzz=true" phone/tone1.txt; ! grep -qE "W sx-tone" phone/tone1.txt; adb shell dumpsys audio > phone/audio.txt; echo "--- 系统记到的播放："; grep -i "USAGE_NOTIFICATION_EVENT" phone/audio.txt | head -5; grep -qi "event:started\|state:started\|USAGE_NOTIFICATION_EVENT" phone/audio.txt
+adb shell dumpsys vibrator_manager > phone/vib.txt 2>&1 || true; echo "--- 系统记到的震动："; grep -i "hasVibrator\|mVibratorIds" phone/vib.txt | head -3 || true; grep "$P" phone/vib.txt | head -4 | cut -c1-260 || true
 # 调成静音：只震动，不出声；通知上点“做完了”也一样
 adb shell cmd media_session volume --stream 2 --set 0; sleep 1; adb logcat -c; adb shell "am broadcast -n $P/.Bell -a later:q --es item '{\"k\":\"q\",\"title\":\"QUIET\",\"id\":\"\"}'" ; adb shell am force-stop $P
 sed -i "s#&quot;at&quot;:&quot;$AT&quot;#\&quot;at\&quot;:\&quot;$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M)\&quot;#" plan.xml; adb push plan.xml /data/data/$P/shared_prefs/plan.xml; adb shell chown -R $U:$U /data/data/$P/shared_prefs; adb shell am broadcast --include-stopped-packages -n $P/.Bell -a ring; sleep 4
