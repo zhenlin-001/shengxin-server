@@ -116,6 +116,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void done() {
+            runOnUiThread(() -> Tone.done(getApplicationContext()));
+        }
+
+        @JavascriptInterface
         public String perms() {
             boolean note = getSystemService(NotificationManager.class).areNotificationsEnabled();
             boolean exact = Build.VERSION.SDK_INT < 31 || getSystemService(AlarmManager.class).canScheduleExactAlarms();

@@ -36,8 +36,8 @@ def call(base, method, path, body=None, token="", raw=None, ctype=None):
         with urllib.request.urlopen(r, timeout=60) as x: return x.status, json.loads(x.read() or b"null")
     except urllib.error.HTTPError as x:
         t = x.read(); return x.code, json.loads(t) if t[:1] in b"{[" else {"raw": t}
-def setup(base, mock, who="lin", pw="password1"):
-    assert call(base, "POST", "/api/sx/register", {"code": "abc123", "email": who + "@sx.local", "password": pw, "name": who})[0] == 200
+def setup(base, mock, who="lin", pw="password1", code="abc123"):
+    assert call(base, "POST", "/api/sx/register", {"code": code, "email": who + "@sx.local", "password": pw, "name": who})[0] == 200
     t = call(base, "POST", "/api/collections/users/auth-with-password", {"identity": who + "@sx.local", "password": pw})[1]["token"]
     if mock: assert call(base, "POST", "/api/sx/models", {"slot": "text", "url": mock + "/chat", "model": "m", "extra": "{}", "key": "sk-12345678", "both": False}, t)[0] == 200 and call(base, "POST", "/api/sx/models", {"slot": "voice", "url": mock + "/asr", "key": "sk-12345678"}, t)[0] == 200
     return t

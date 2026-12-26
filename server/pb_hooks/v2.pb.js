@@ -2,7 +2,7 @@
 // V2 接口。都要登录；接口配置只有管理员能动。
 routerAdd("GET", "/api/sx/me", (e) => {
   const L = require(`${__hooks}/lib.js`), admin = L.isAdmin(e);
-  return e.json(200, { ready: L.ready(), admin, invite: admin ? $os.getenv("SX_INVITE") : "", ok: true });
+  return e.json(200, { ready: L.ready(), admin, invite: "", ok: true });
 }, $apis.requireAuth("users"));
 
 // 先收改动，再把上次之后变过的发回去

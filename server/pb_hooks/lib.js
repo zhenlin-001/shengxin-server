@@ -15,6 +15,9 @@ L.get = (k, d) => { const r = row(k); return r ? JSON.parse(r.getString("v") || 
 L.put = (k, v) => { const r = row(k) || new Record($app.findCollectionByNameOrId("conf")); r.set("k", k); r.set("v", v); $app.save(r); };
 L.isAdmin = (e) => { const a = L.get("admin", null); return !!(a && e.auth && a.id === e.auth.id); };
 L.needAdmin = (e) => { if (!L.isAdmin(e)) L.fail(403, "只有管理员能改这里"); };
+// 邀请码：不分大小写，横杠和空格写不写都行
+L.showCode = (c) => c.slice(0, 4) + "-" + c.slice(4);
+L.invite = (app, code) => { const c = L.str(code, 40).toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length !== 8) return null; try { const r = app.findFirstRecordByData("invites", "code", c); return r.getBool("off") || r.getInt("usedAt") ? null : r; } catch (_) { return null; } };
 const box = () => { const k = $os.getenv("SX_SECRET"); if (!k || k.length !== 32) L.fail(500, "服务器还没设置加密密钥"); return k; };
 L.seal = (s) => (s ? $security.encrypt(s, box()) : "");
 L.unseal = (s) => { try { return s ? $security.decrypt(s, box()) : ""; } catch (_) { return ""; } };

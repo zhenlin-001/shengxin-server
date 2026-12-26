@@ -6,12 +6,12 @@ app.setAppUserModelId('com.shuaxinzhixing.shengxin');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 const HOME = 'app://sx/', ROOT = path.join(__dirname, 'app'), FILE = path.join(app.getPath('userData'), 'desk.json');
 const W0 = { theme: 'light', opacity: 92, top: false, input: true, group: 'time', sort: 'time', hideDone: true, locked: false, scope: 'all', x: null, y: null, width: 340, height: 560 };
-let conf = { widget: true, auto: false, w: { ...W0 } }, main, wid, opt, tray, quitting = false, cards = [];
+let conf = { widget: true, auto: false, w: { ...W0 } }, main, wid, opt, tray, quitting = false, cards = [], rang = 0;
 try { const j = JSON.parse(fs.readFileSync(FILE, 'utf8')); conf = { ...conf, ...j, w: { ...W0, ...j.w } }; } catch { }
 let st; const save = () => { clearTimeout(st); st = setTimeout(flush, 300); }, flush = () => { clearTimeout(st); try { fs.writeFileSync(FILE + '.new', JSON.stringify(conf)); fs.renameSync(FILE + '.new', FILE); } catch { } };
 const tell = () => { for (const w of [main, wid, opt]) if (w && !w.isDestroyed()) w.webContents.send('conf', conf); if (tray) menu(); };
 const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', json: 'application/json', png: 'image/png', webmanifest: 'application/manifest+json' };
-const prefs = extra => ({ preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, ...extra });
+const prefs = extra => ({ preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', ...extra });
 // 只能停在自己的页面上；外面的网址交给系统浏览器
 const guard = w => { w.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; }); w.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(HOME)) e.preventDefault(); }); return w; };
 
@@ -42,12 +42,17 @@ const setWidget = on => { conf.widget = !!on; save(); if (on) openWidget(); else
 // 到点弹窗：右下角，一直在最前面，点了才走
 function card(o) {
   const a = screen.getPrimaryDisplay().workArea, n = cards.length, w = new BrowserWindow({ width: 372, height: 168, x: a.x + a.width - 388, y: a.y + a.height - 184 - (n % 4) * 178, frame: false, transparent: true, resizable: false, minimizable: false, maximizable: false, skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, webPreferences: prefs() });
-  w.o = o; cards.push(w); w.setAlwaysOnTop(true, 'screen-saver'); w.loadURL(HOME + 'card.html'); w.once('ready-to-show', () => { w.showInactive(); shell.beep(); }); w.on('closed', () => cards = cards.filter(x => x !== w));
+  w.o = { ...o, quiet: Date.now() - rang < 4000 }; if (!w.o.quiet) rang = Date.now(); cards.push(w); w.setAlwaysOnTop(true, 'screen-saver'); w.loadURL(HOME + 'card.html'); w.once('ready-to-show', () => { w.showInactive(); }); w.on('closed', () => cards = cards.filter(x => x !== w));
+}
+// 主窗口左下角的小部件按钮：没开就打开；开着就拿到最前面闪几下，再放回桌面
+let pk; function peek() {
+  if (!conf.widget || !wid || wid.isDestroyed()) return setWidget(true); if (!onScreen(wid.getBounds())) { const a = screen.getPrimaryDisplay().workArea; wid.setPosition(a.x + a.width - conf.w.width - 24, a.y + 24); }
+  pin.pin(wid, false); wid.setAlwaysOnTop(true, 'screen-saver'); wid.showInactive(); wid.webContents.send('peek'); clearTimeout(pk); pk = setTimeout(layer, 3200);
 }
 const of = e => BrowserWindow.fromWebContents(e.sender);
 ipcMain.on('conf', e => e.returnValue = conf); ipcMain.on('card', e => { const w = of(e); e.returnValue = w && w.o || null; });
 ipcMain.on('set', (e, p) => { for (const k of Object.keys(W0)) if (k in p && typeof p[k] === (W0[k] === null ? 'number' : typeof W0[k])) conf.w[k] = p[k]; save(); if ('top' in p || 'locked' in p) layer(); tell(); });
-ipcMain.on('widget', (e, on) => setWidget(on)); ipcMain.on('opts', openOpts); ipcMain.on('bye', e => { const w = of(e); if (w && w !== main && w !== wid) w.close(); });
+ipcMain.on('widget', (e, on) => setWidget(on)); ipcMain.on('opts', openOpts); ipcMain.on('peek', peek); ipcMain.on('bye', e => { const w = of(e); if (w && w !== main && w !== wid) w.close(); });
 ipcMain.on('auto', (e, on) => { conf.auto = !!on; app.setLoginItemSettings({ openAtLogin: conf.auto, args: ['--hidden'] }); save(); tell(); });
 ipcMain.on('size', (e, w, h) => { if (of(e) !== wid || conf.w.locked) return; const b = wid.getBounds(); conf.w.width = Math.max(240, Math.min(900, Math.round(w))); conf.w.height = Math.max(200, Math.min(1600, Math.round(h))); wid.setBounds({ x: b.x, y: b.y, width: conf.w.width, height: conf.w.height }); save(); });
 ipcMain.on('open', (e, k) => { openMain(); if (k) main.webContents.send('act', k, 'open', null); });

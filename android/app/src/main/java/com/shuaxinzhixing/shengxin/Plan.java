@@ -104,8 +104,9 @@ final class Plan {
         else am.cancel(bell(c, "pull"));
     }
 
-    /** 到点了：上次响过之后、现在之前的都弹出来。关机太久的不补。 */
-    static synchronized void ring(Context c) {
+    /** 到点了：上次响过之后、现在之前的都弹出来，返回弹了几条。关机太久的不补。 */
+    static synchronized int ring(Context c) {
+        int n = 0;
         long now = System.currentTimeMillis(), last = sp(c).getLong("last", now - 60000);
         JSONArray keep = new JSONArray();
         for (String k : new String[] {"list", "extra"}) {
@@ -114,20 +115,25 @@ final class Plan {
                 JSONObject o = l.optJSONObject(i);
                 if (o == null) continue;
                 long t = millis(o);
-                if (t > last && t <= now + 500 && now - t < LATE) show(c, o);
+                if (t > last && t <= now + 500 && now - t < LATE && show(c, o)) n++;
                 if (k.equals("extra") && t > now + 500) keep.put(o);
             }
         }
         sp(c).edit().putLong("last", now + 500).putString("extra", keep.toString()).apply();
         arm(c);
+        return n;
     }
 
-    static void channel(Context c) {
-        NotificationChannel ch = new NotificationChannel("remind", "到点提醒", NotificationManager.IMPORTANCE_HIGH);
-        ch.enableVibration(true);
-        ch.setVibrationPattern(new long[] {0, 400, 200, 400});
+    /** 声音和震动由 Tone 放，渠道本身不出声。以前装过的继续用原来的渠道，免得手机把新渠道的弹窗关掉。 */
+    static String channel(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm.getNotificationChannel("remind") != null) return "remind";
+        NotificationChannel ch = new NotificationChannel("remind2", "到点提醒", NotificationManager.IMPORTANCE_HIGH);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        nm.createNotificationChannel(ch);
+        return "remind2";
     }
 
     private static String when(JSONObject o) {
@@ -141,12 +147,12 @@ final class Plan {
         }
     }
 
-    private static void show(Context c, JSONObject o) {
-        channel(c);
+    private static boolean show(Context c, JSONObject o) {
+        String ch = channel(c);
         int n = o.optString("k").hashCode() | 1;
         String id = o.optString("id"), orig = o.optString("orig");
         Intent open = new Intent(c, MainActivity.class).setAction("com.shuaxinzhixing.shengxin.OPEN").putExtra("id", id).putExtra("orig", orig);
-        Notification.Builder b = new Notification.Builder(c, "remind").setSmallIcon(R.drawable.ic_note).setColor(0xFFE3B04B).setContentTitle(o.optString("title")).setContentText(when(o))
+        Notification.Builder b = new Notification.Builder(c, ch).setSmallIcon(R.drawable.ic_note).setColor(0xFFE3B04B).setContentTitle(o.optString("title")).setContentText(when(o))
             .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).setWhen(System.currentTimeMillis()).setShowWhen(true)
             .setContentIntent(PendingIntent.getActivity(c, n, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         if (!id.isEmpty()) for (String[] a : new String[][] {{"done:", "做完了"}, {"later:", "10 分钟后再叫"}}) {
@@ -154,9 +160,11 @@ final class Plan {
             b.addAction(new Notification.Action.Builder(null, a[1], PendingIntent.getBroadcast(c, n, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
         }
         try {
-            c.getSystemService(NotificationManager.class).notify(n, b.build());
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.notify(n, b.build());
+            return nm.areNotificationsEnabled();
         } catch (SecurityException e) {
-            // 没给通知权限，设置页会提示
+            return false;      // 没给通知权限，设置页会提示
         }
     }
 

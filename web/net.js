@@ -86,6 +86,7 @@
       N.since = j.at; N.last = Date.now(); save(); if (N.dirty.size) soon(300);
     } finally { N.busy = false; running = null; N.on(N.online ? 'data' : 'state'); }
   })());
+  N.invites = () => N.call('GET', '/api/sx/invites').then(j => j.list); N.newInvite = note => N.call('POST', '/api/sx/invites', { note }); N.offInvite = id => N.call('POST', '/api/sx/invites', { off: id });
   N.info = async () => { const j = await N.call('GET', '/api/sx/me'); N.ready = j.ready; N.admin = j.admin; N.invite = j.invite; save(); N.on('data'); };
   let es, tick;
   const live = () => {

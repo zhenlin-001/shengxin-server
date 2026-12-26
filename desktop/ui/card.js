@@ -1,1 +1,1 @@
-{ const o = desk.card() || {}; document.getElementById('s').textContent = o.sub; document.getElementById('t').textContent = o.title; document.addEventListener('click', e => e.target.dataset.v && desk.answer(e.target.dataset.v)); }
+{ const o = desk.card() || {}; document.getElementById('s').textContent = o.sub; document.getElementById('t').textContent = o.title; if (!o.quiet) Snd.play('remind'); document.addEventListener('click', e => e.target.dataset.v && desk.answer(e.target.dataset.v)); }

@@ -30,12 +30,12 @@ const A = {
   menu: () => menu([['sync', '同步', I.sync], ['opts', '选项', I.gear], ['lock', w().locked ? '解锁' : '锁定', w().locked ? I.open : I.lock], ['off', '关闭', I.off]].map(([a, t, i]) => `<button data-a="${a}">${i}${t}</button>`).join('')),
   scope: () => menu(Object.entries(SC).map(([k, t]) => `<button data-a="pick" data-v="${k}" class="${k === w().scope ? 'on' : ''}">${t}</button>`).join(''), true), pick: v => desk.set({ scope: v }),
   sync: () => N.sync().then(() => msg('已同步'), e => msg(e.message)), opts: () => desk.opts(), lock: () => { const l = !w().locked; desk.set({ locked: l }); msg(l ? '锁住了，拖不动也拉不大' : '可以拖动和拉大小了'); }, off: () => desk.widget(false), login: () => desk.open(''), fold: v => { shut[v] = !shut[v]; draw(); },
-  check: (v, k) => { const i = K.get(k), old = U.copy(i.t); if (U.check(i)) msg('做完了：' + i.title, [['撤销', () => U.back(old)]]); }, open: (v, k) => desk.open(k),
+  check: (v, k) => { const i = K.get(k), old = U.copy(i.t); if (U.check(i)) Snd.play('done'), msg('做完了：' + i.title, [['撤销', () => U.back(old)]]); }, open: (v, k) => desk.open(k),
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'), m = $('menu'); if (!m.hidden) { m.hidden = true; if (!b || b.dataset.a === 'menu' || b.dataset.a === 'scope') return; } if (b) A[b.dataset.a](b.dataset.v, b.dataset.k); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('menu').hidden = true; if (live) { live = false; Voice.cancel(); $('q').classList.remove('live'); } } });
 let g = null; $('grip').onpointerdown = e => { g = { x: e.screenX, y: e.screenY, w: innerWidth, h: innerHeight }; $('grip').setPointerCapture(e.pointerId); }; $('grip').onpointermove = e => g && desk.size(g.w + e.screenX - g.x, g.h + e.screenY - g.y); $('grip').onpointerup = () => g = null;
-desk.onConf(c => { conf = c; draw(); }); let dt; N.on = () => { clearTimeout(dt); dt = setTimeout(draw, 40); if (N.me && !N.started) { N.started = 1; N.start(); } if (!N.me) N.started = 0; };
+desk.onConf(c => { conf = c; draw(); }); desk.onPeek(() => { const b = $('w'); b.classList.remove('peek'); void b.offsetWidth; b.classList.add('peek'); }); let dt; N.on = () => { clearTimeout(dt); dt = setTimeout(draw, 40); if (N.me && !N.started) { N.started = 1; N.start(); } if (!N.me) N.started = 0; };
 let d0 = N.today(); setInterval(() => { if (N.today() !== d0) { d0 = N.today(); draw(); } }, 30000);
 draw(); if (N.me) { N.started = 1; N.start(); }
 }

@@ -13,5 +13,6 @@ try:
     assert q("SELECT id, email, password, tokenKey, created FROM users ORDER BY id") == before; print("账号和密码一个字没变 ok")
     j = call(B, "POST", "/api/collections/users/auth-with-password", {"identity": "lin@sx.local", "password": "password1"}); assert j[0] == 200 and j[1]["record"]["prefs"]["weekStart"] == 1; t2 = j[1]["token"]; assert call(B, "GET", "/api/sx/me", token=t)[0] == 200; print("老密码能登录，旧登录也还有效 ok")
     me = call(B, "GET", "/api/sx/me", token=t2)[1]; assert me["admin"] is True; w = call(B, "POST", "/api/collections/users/auth-with-password", {"identity": "wife@sx.local", "password": "password1"})[1]["token"]; assert call(B, "GET", "/api/sx/me", token=w)[1]["admin"] is False; print("最早注册的是管理员 ok")
+    r = lambda c: call(B, "POST", "/api/sx/register", {"code": c, "email": "new@sx.local", "password": "password1"})[0]; assert r("abc123") == 403; c = call(B, "POST", "/api/sx/invites", {"note": "x"}, t2)[1]["code"]; assert r(c) == 200; print("通用邀请码失效，新码能用 ok")
     assert call(B, "POST", "/api/sx/sync", {"since": "", "push": []}, t2)[1]["tasks"] == [] and q("SELECT count(*) FROM tasks WHERE deleted")[0][0] == 3; print("模拟日程清掉了 ok")
 finally: p.kill()

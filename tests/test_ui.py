@@ -9,7 +9,7 @@ try:
     with sync_playwright() as w:
         b = w.chromium.launch(args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"]); c = b.new_context(viewport={"width": 393, "height": 830}, has_touch=True, permissions=["microphone"]); g = c.new_page()
         g.on("pageerror", lambda e: errs.append(str(e))); g.clock.set_fixed_time(datetime.datetime(2026, 12, 23, 10, 0)); g.goto(B); T = lambda f: g.evaluate(f"Net.list().{f}")
-        g.click("[data-a=gate]"); [g.fill(k, v) for k, v in {"#gc": "错的", "#gn": "林", "#ga": "13800000001", "#gp": "password1"}.items()]; g.click("#gf .btn"); g.wait_for_selector("#ge:has-text('邀请码不正确')"); g.fill("#gc", "abc123"); g.click("#gf .btn"); g.wait_for_selector(".mon"); ok(g.evaluate("Net.admin") or g.wait_for_function("Net.admin"))
+        g.click("[data-a=gate]"); [g.fill(k, v) for k, v in {"#gc": "错的", "#gn": "林", "#ga": "13800000001", "#gp": "password1"}.items()]; g.click("#gf .btn"); g.wait_for_selector("#ge:has-text('邀请码不对')"); g.fill("#gc", "abc123"); g.click("#gf .btn"); g.wait_for_selector(".mon"); ok(g.evaluate("Net.admin") or g.wait_for_function("Net.admin"))
         # 没配接口时按本机规则
         def typ(t, sel=".slip"): g.click("[data-a=type]"); g.fill("#tx", t); g.press("#tx", "Enter"); g.wait_for_selector(sel)
         typ("下周三下午三点跟顺德开会，提前十分钟叫我"); ok("12月30日 周三" in g.inner_text(".slip") and "提前 10 分钟" in g.inner_text(".slip")); g.click(".acts [data-a=close]"); ok(T("length") == 1)
@@ -26,6 +26,14 @@ try:
         g.evaluate("sxApp.rec()"); g.wait_for_selector("#rB"); ok(g.evaluate("sxApp.back()") is True and g.locator("#rB").count() == 0)
         # 模型出错时仍按本机规则记下，并说明
         STATE["mode"] = 402; typ("后天给客户回电话"); ok("余额不足" in g.inner_text(".sheet") and "12月25日" in g.inner_text(".slip")); STATE["mode"] = "ok"; g.click(".acts [data-a=close]")
+        # 打勾响一声；关掉就不响；取消打勾不响
+        g.click("[data-a=tab][data-v=list]"); k = g.evaluate("Snd.n||0"); g.click(".row:has-text('给客户回电话') .ck"); ok(g.evaluate("[Snd.n,Snd.last]") == [k + 1, "done"]); g.click("#toast button"); g.wait_for_timeout(150); ok(g.evaluate("Snd.n") == k + 1 and not T("find(t=>t.title.includes('回电话')).done"))
+        g.click("[data-v=me]"); g.click("[data-a=snd][data-v=done]"); ok(g.get_attribute("[data-a=snd][data-v=done]", "aria-checked") == "false"); g.click("[data-a=tab][data-v=list]"); g.click(".row:has-text('给客户回电话') .ck"); g.wait_for_timeout(100); ok(g.evaluate("Snd.n") == k + 1); g.click("#toast button")
+        # 邀请码：生成、复制的话、作废、别人用掉
+        g.click("[data-v=me]"); g.click("[data-a=snd][data-v=done]"); g.fill("#ivt", "小王"); g.click("#iv .btn"); g.wait_for_selector(".inv:has-text('小王')"); code = g.inner_text(".inv b"); ok(len(code) == 9); ok(code in g.evaluate(f"(async()=>{{let t;navigator.clipboard.writeText=async x=>{{t=x}};document.querySelector('[data-a=ivcopy]').click();await new Promise(r=>setTimeout(r,100));return t}})()"))
+        h = b.new_context(viewport={"width": 393, "height": 830}).new_page(); h.goto(B); h.click("[data-a=gate]"); [h.fill(x, y) for x, y in {"#gc": code.lower().replace("-", ""), "#gn": "王明", "#ga": "13900000009", "#gp": "password1"}.items()]; h.click("#gf .btn"); h.wait_for_selector(".mon"); h.click("[data-v=me]"); h.wait_for_timeout(500); ok(h.evaluate("Net.list().length") == 0 and h.locator("#iv").count() == 0, "新人看不到别人的日程，也不能发码"); h.context.close()
+        g.click("[data-a=tab][data-v=cal]"); g.click("[data-v=me]"); g.wait_for_selector(".inv:has-text('王明')"); ok(g.locator("[data-a=ivoff]").count() == 0); g.screenshot(path="/tmp/sx_inv.png"); g.evaluate("document.querySelector('#iv').scrollIntoView()"); g.screenshot(path="/tmp/sx_inv.png")
+        g.fill("#ivt", ""); g.click("#iv .btn"); g.wait_for_selector("[data-a=ivoff]"); g.click("[data-a=ivoff]"); g.click("[data-a=ivoffok]"); g.wait_for_selector("[data-a=ivoff]", state="detached"); ok(g.locator(".inv").count() == 1); g.click("[data-a=tab][data-v=cal]")
         # 按住拖到别的日子
         box = lambda s: (lambda q: (q["x"] + q["width"] / 2, q["y"] + q["height"] / 2))(g.locator(s).first.bounding_box()); cdp = c.new_cdp_session(g)
         def hold(a, z):
